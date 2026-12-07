@@ -9,6 +9,10 @@ overrides:
   # GHSA-q7qp-rjg7-q26m: @nestjs/platform-express pins multer 2.4.0 exactly, fix is 2.5.0. Remove once platform-express pins >= 2.5.0.
   multer: 2.5.0
   # GHSA-g3hv-75wg-m249: eslint and @eslint/config-array pin minimatch 10.x, fix is 11.0.1. Remove once they allow >= 11.0.1.
-  minimatch: ^11.0.1
+  minimatch: ^11.0.10
+  # GHSA-ghv9-86vm-4v8m: transitive cross-spawn 7.0.6, fix is 7.1.0.
+  cross-spawn: ^7.1.0
+  # GHSA-hrxw-jjj6-2g2j: mermaid resolves an older dompurify, fix is 3.5.0.
+  dompurify: ^3.5.1
   # jsdom 31 calls tokenizer.flushCharacters(), present only in parse5 >= 8.1.0, but parse5-parser-stream 8.1.0 resolves parse5 8.0.1 (TypeError in scripts/check-mermaid.mjs). Remove once parse5-parser-stream depends on parse5 >= 8.1.0.
   parse5: 8.1.0
