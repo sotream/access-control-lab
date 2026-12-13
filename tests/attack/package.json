@@ -8,8 +8,8 @@
     "test:attack": "node ../../scripts/prod-like-setup.mjs && NODE_EXTRA_CA_CERTS=$PWD/../../secrets-dev/prod-like/ca.crt vitest run"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
-    "fast-check": "4.10.3",
-    "vitest": "5.1.1"
+    "@types/node": "^26.6.11",
+    "fast-check": "4.11.0",
+    "vitest": "5.1.2"
   }
 }
