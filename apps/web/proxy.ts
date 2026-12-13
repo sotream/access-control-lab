@@ -27,6 +27,7 @@ export function proxy(request: NextRequest) {
     "frame-ancestors 'none'",
     "base-uri 'none'",
     "object-src 'none'",
+    "worker-src 'none'", // ZAP 10055 flags an undefined worker-src even with default-src 'none'
     ...(hsts ? ["upgrade-insecure-requests"] : []),
     ...(download ? ["sandbox"] : []), // a downloaded file may never run as part of this origin
   ].join("; ");
