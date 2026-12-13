@@ -2,4 +2,10 @@
 # here with a reason ("statement") and an expiry ("expired_at", at most 90 days out); scripts/check-trivyignore.mjs (part of `pnpm lint`) rejects an entry
 # without both, one that is expired, and one that expires too far ahead.
 # Keep it short: every entry expires within 90 days.
-vulnerabilities: []
+vulnerabilities:
+  - id: CVE-2026-102554
+    statement: "guava 33.6.0-jre inside the Keycloak 26.8.2 image (DoS); fixed in guava 33.7.2 but no Keycloak image ships it yet. Drop this entry when a Keycloak release bundles guava >= 33.7.2."
+    expired_at: 2027-01-12
+  - id: CVE-2026-136270
+    statement: "glibc 2.34-290.el9_9 in the UBI9 base of the Keycloak 26.8.2 image (privilege escalation in AT_SECURE programs); fixed in 2.34-290.el9_9.2 but no Keycloak image ships it yet. Drop this entry when a Keycloak image has the fixed glibc."
+    expired_at: 2027-01-12
