@@ -165,7 +165,9 @@ settings:
 overrides:
   katex: 0.18.2
   multer: 2.5.0
-  minimatch: ^11.0.1
+  minimatch: ^11.0.10
+  cross-spawn: ^7.1.0
+  dompurify: ^3.5.1
   parse5: 8.1.0
 
 importers:
