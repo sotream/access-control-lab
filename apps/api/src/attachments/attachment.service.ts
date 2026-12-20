@@ -64,6 +64,14 @@ export class AttachmentService {
     }
   }
 
+  /**
+   * The right to add the attachment was decided at insert, under the parent's row lock. The verdict completes that row, so it must not ask for
+   * `update` again: a submit that lands during the scan would leave the row pending for good. RLS still allows only the uploader, pending -> final.
+   */
+  private record(c: Caller, caseFileId: string, id: string, status: "clean" | "quarantined", detail: string): Promise<AttachmentRow | undefined> {
+    return this.files.guarded(c, "read", caseFileId, (tx) => this.repo.setVerdict(tx, id, status, detail));
+  }
+
   async upload(c: Caller, caseFileId: string, bytes: Buffer, declaredType: string | undefined, rawName: string | undefined): Promise<AttachmentView> {
     const verdict = inspect(bytes, declaredType, this.cfg.attachmentMaxBytes);
     if (!verdict.ok) {
@@ -100,12 +108,12 @@ export class AttachmentService {
 
     if (result.verdict === "infected") {
       await this.tryAudit(this.entry(c, "attachment.scan", row.id, "deny", "QUARANTINED", { scan: "INFECTED", detail_code: result.signature }));
-      await this.files.guarded(c, "update", caseFileId, (tx) => this.repo.setVerdict(tx, row.id, "quarantined", result.verdict === "infected" ? result.signature : "INFECTED"));
+      await this.record(c, caseFileId, row.id, "quarantined", result.signature);
       throw new UnprocessableEntityException();
     }
     await this.must(this.entry(c, "attachment.scan", row.id, "allow", "CLEAN", { scan: "CLEAN" }));
     await this.store.promote(key);
-    const done = await this.files.guarded(c, "update", caseFileId, (tx) => this.repo.setVerdict(tx, row.id, "clean", "CLEAN"));
+    const done = await this.record(c, caseFileId, row.id, "clean", "CLEAN");
     if (!done) throw new ServiceUnavailableException();
     return view(done);
   }

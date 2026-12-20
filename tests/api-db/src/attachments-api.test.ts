@@ -11,9 +11,11 @@ import { createApp } from "../../../apps/api/src/app.js";
 import { loadConfig } from "../../../apps/api/src/config.js";
 import { SCANNER, type Scanner, type ScanVerdict } from "../../../apps/api/src/attachments/scanner.js";
 import { makeJpeg, makePdf, makePng, makeText } from "../../../apps/api/src/attachments/fixtures.js";
+import { CaseFileRepository } from "../../../apps/api/src/db/case-file.repository.js";
+import { withContext } from "../../../apps/api/src/db/context.js";
 import { JsonLogger } from "../../../apps/api/src/http/logger.js";
 import { decode, login, REALM_URL, type Tokens } from "../../identity/src/kc.js";
-import { adminPool, appUrl, auditPool, clearRows, insertRow, migratorPool, resetAudit } from "./db.js";
+import { adminPool, appPool, appUrl, auditPool, clearRows, ctxOf, envOf, insertRow, migratorPool, resetAudit, subjectOf } from "./db.js";
 
 const admin = adminPool();
 const aud = auditPool();
@@ -301,6 +303,54 @@ describe("the scanner hook fails closed (T-28)", () => {
     } finally {
       verdict = clean;
     }
+  });
+});
+
+describe("uploads racing a submit (T-35, T-47)", () => {
+  const newDraft = async () => ((await json("analyst-official", "POST", "/case-files", { title: "race", classification: "OFFICIAL", compartments: [] })).json as { id: string }).id;
+  const rowsOf = async (id: string) => (await admin.query("SELECT status FROM attachments WHERE case_file_id = $1", [id])).rows as { status: string }[];
+
+  it("an upload that arrives while a submit holds the row waits, then is refused: nothing is stored", async () => {
+    const id = await newDraft();
+    const pool = appPool(1);
+    const repo = new CaseFileRepository();
+    const before = allFiles().length;
+    let pending!: ReturnType<typeof upload>;
+    try {
+      await withContext(pool, ctxOf(subjectOf({ id: sub("analyst-official") }), envOf(), "submit"), async (tx) => {
+        const row = await repo.lock(tx, id);
+        pending = upload("analyst-official", id, makePng());
+        for (let i = 0; ; i++) {
+          const blocked = await admin.query("SELECT 1 FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND datname = current_database()");
+          if (blocked.rowCount) break;
+          if (i > 200) throw new Error("the upload never blocked on the row lock");
+          await new Promise((r) => setTimeout(r, 20));
+        }
+        await repo.updateStatus(tx, id, "submitted", row!.version);
+      });
+      expect((await pending).status).toBeGreaterThanOrEqual(400);
+    } finally {
+      await pool.end();
+    }
+    expect(await rowsOf(id)).toHaveLength(0);
+    expect(allFiles()).toHaveLength(before);
+  });
+
+  it.each([
+    ["clean", { verdict: "clean" } as ScanVerdict, 201, "clean"],
+    ["infected", { verdict: "infected", signature: "Eicar-Test-Signature" } as ScanVerdict, 422, "quarantined"],
+  ])("a submit while the scan runs does not lose the %s verdict of an attachment admitted before it", async (_n, result, status, stored) => {
+    const id = await newDraft();
+    verdict = async () => {
+      expect((await json("analyst-official", "POST", `/case-files/${id}/submit`, {})).status).toBeLessThan(300);
+      return result;
+    };
+    try {
+      expect((await upload("analyst-official", id, makePng())).status).toBe(status);
+    } finally {
+      verdict = clean;
+    }
+    expect(await rowsOf(id)).toEqual([{ status: stored }]);
   });
 });
 
