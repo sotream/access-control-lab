@@ -10,6 +10,8 @@ RUN go get github.com/caddyserver/caddy/v2@${CADDY_VERSION} golang.org/x/net@v0.
  && CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /caddy .
 
 FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+# busybox CVE-2026-124747 (HIGH, fixed in 1.38.0-r12) is still in the pinned base image; drop this upgrade when a newer digest ships the fix.
+RUN apk add --no-cache --upgrade busybox busybox-binsh ssl_client
 COPY --from=build /caddy /usr/bin/caddy
 USER 65532:65532
 ENTRYPOINT ["/usr/bin/caddy"]
