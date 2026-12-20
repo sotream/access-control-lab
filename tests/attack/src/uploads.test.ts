@@ -191,11 +191,23 @@ describe("A-46 races", () => {
     const list = (await bff(owner, "GET", `/case-files/${id}/attachments`)).json as { id: string; sha256: string; status: string }[];
     expect(new Set(list.map((x) => x.sha256)).size, "each payload kept its own bytes").toBe(list.length);
   });
-  it("uploads racing a submit: no attachment is added after the file stopped being a draft", async () => {
+  it("uploads racing a submit: no attachment is added after the file stopped being a draft, and none is left unscanned", async () => {
     const id = ((await bff(owner, "POST", "/case-files", { title: "attack: submit race", classification: "OFFICIAL", compartments: [] })).json as { id: string }).id;
-    const [, ...uploads] = await Promise.all([bff(owner, "POST", `/case-files/${id}/submit`, {}), ...Array.from({ length: 10 }, (_, i) => upload(owner, id, { name: `r${i}.txt`, type: "text/plain", bytes: `race ${i}\n` }))]);
-    const late = psql(`SELECT count(*) FROM attachments a JOIN case_files c ON c.id = a.case_file_id WHERE c.id = ${q(id)} AND c.status <> 'draft' AND a.created_at > c.updated_at`);
-    expect(Number(late)).toBe(0);
-    expect(uploads.every((r) => r.status === 303)).toBe(true);
+    // Timestamps cannot order the two (now() is when a transaction began, not when it got the row lock), so the database itself
+    // counts the attachments at the moment the file leaves draft: any row that appears beyond that count came too late.
+    psql(`CREATE TABLE a46_at_submit (n bigint);
+      CREATE FUNCTION a46_snapshot() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public
+        AS $$ BEGIN INSERT INTO a46_at_submit SELECT count(*) FROM attachments WHERE case_file_id = NEW.id; RETURN NULL; END $$;
+      CREATE TRIGGER a46_snapshot AFTER UPDATE ON case_files FOR EACH ROW WHEN (OLD.id = ${q(id)} AND OLD.status = 'draft' AND NEW.status <> 'draft') EXECUTE FUNCTION a46_snapshot()`);
+    try {
+      const [, ...uploads] = await Promise.all([bff(owner, "POST", `/case-files/${id}/submit`, {}), ...Array.from({ length: 10 }, (_, i) => upload(owner, id, { name: `r${i}.txt`, type: "text/plain", bytes: `race ${i}\n` }))]);
+      const atSubmit = psql("SELECT n FROM a46_at_submit");
+      expect(atSubmit, "the submit happened, exactly once").toMatch(/^\d+$/);
+      expect(count(id)).toBe(Number(atSubmit));
+      expect(rows(id).filter((x) => x.includes("|pending|"))).toEqual([]);
+      expect(uploads.every((r) => r.status === 303)).toBe(true);
+    } finally {
+      psql("DROP TRIGGER a46_snapshot ON case_files; DROP FUNCTION a46_snapshot(); DROP TABLE a46_at_submit");
+    }
   });
 });
