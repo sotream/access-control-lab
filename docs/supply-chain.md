@@ -6,7 +6,7 @@ What exists, where it is enforced, and what is **unverified**. Images are built 
 |---------|-------|-------|
 | Frozen lockfile | CI `pnpm install --frozen-lockfile` | |
 | Install scripts off | `.npmrc` `ignore-scripts=true` | lint, typecheck, test, build verified to work without dependency scripts |
-| Minimum release age 24h | `pnpm-workspace.yaml` `minimumReleaseAge` | pnpm 12.9.1 enforces it on frozen install (observed: a 7 day value failed the lockfile). Floor is low because the lockfile was resolved with recent releases |
+| Minimum release age 24h | `pnpm-workspace.yaml` `minimumReleaseAge` | pnpm enforces it on frozen install (observed with 12.9.1: a 7 day value failed the lockfile). Floor is low because the lockfile was resolved with recent releases |
 | Dependabot cooldown 7 days | `.github/dependabot.yml` | grouped minor/patch, weekly |
 | Actions pinned by SHA | all workflows | version in a comment; Dependabot updates them |
 | Least privilege tokens | `permissions: contents: read` top level | write scopes only on the auto-merge job |

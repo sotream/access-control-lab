@@ -1,7 +1,7 @@
 {
   "name": "access-control-lab",
   "private": true,
-  "packageManager": "pnpm@12.9.1",
+  "packageManager": "pnpm@12.10.1",
   "engines": {
     "node": ">=24 <25",
     "pnpm": ">=12"
