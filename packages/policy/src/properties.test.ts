@@ -1,5 +1,5 @@
 // Invariants that must hold for ANY input, not just the table cases. fast-check pinned in package.json.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { evaluate } from "./evaluate.js";
 import { matchesReadFilter, readFilter } from "./filter.js";

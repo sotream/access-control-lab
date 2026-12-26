@@ -1,7 +1,7 @@
 // A-90..A-95: property-based fuzzing of the inputs of the API and the BFF. The seed is fixed in CI (FUZZ_SEED unset: 20261018) and printed, a random one runs
 // in the nightly workflow (FUZZ_SEED=random). Properties: never a 5xx, never a stack trace or an internal path, a consistent error shape,
 // and a valid request with ONE extra field is never accepted.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeAll, describe, expect, it } from "vitest";
 import { api, FORM, form, vault } from "./http.js";
 import { oidcTokens, type Tokens } from "./kc.js";
