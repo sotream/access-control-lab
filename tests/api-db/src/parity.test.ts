@@ -1,7 +1,7 @@
 // Policy-vs-database parity (T-15, T-16, T-17, T-25): for generated subjects, environments and rows, packages/policy and
 // Postgres row-level security + trigger must give the same answer. A mismatch fails with a readable diff.
 import { randomUUID } from "node:crypto";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import type { Environment, Subject } from "@acl/policy";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { adminPool, appPool, clearRows, envOf, insertRow, MFA_ENV, pmap, subjectOf } from "./db.js";
