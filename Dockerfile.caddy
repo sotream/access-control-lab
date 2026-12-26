@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # The reverse proxy, built from the Caddy release with a current Go toolchain and a patched golang.org/x/net, go-jose (CVE-2026-116587) and klauspost/compress (CVE-2026-116591): the stock caddy image carried
 # Go standard library and x/net findings (HIGH, fix available) when this stage was written (docs/deployment.md). Standard modules only, no plugins.
-FROM golang:1.27-alpine@sha256:5f45016684b61f62471a0fb44e9f5db16a4583df2cd2897c8e601123415c124d AS build
+FROM golang:1.27-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS build
 ARG CADDY_VERSION=v2.11.7
 WORKDIR /src
 RUN go mod init caddybuild
