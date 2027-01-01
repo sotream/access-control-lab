@@ -38,11 +38,11 @@ jobs:
         env:
           FUZZ_SEED_INPUT: ${{ github.event.inputs.fuzz_seed }}
         run: |
-          export FUZZ_SEED="${FUZZ_SEED_INPUT:-random}" FUZZ_RUNS=300 ATTACK_SLOW=1
+          export FUZZ_SEED="${FUZZ_SEED_INPUT:-random}" FUZZ_RUNS=300 ATTACK_SLOW=1 ATTACK_KEEP=1 # the stack stays up for the log step; the last step stops it
           NODE_EXTRA_CA_CERTS="$PWD/secrets-dev/prod-like/ca.crt" pnpm --filter @acl/attack-tests exec vitest run
       - name: Container logs on failure
         if: failure()
-        run: docker compose -f docker-compose.prod-like.yml -f docker-compose.prod-like.test.yml logs --no-color --tail 60
+        run: docker compose -f docker-compose.prod-like.yml -f docker-compose.prod-like.test.yml logs --no-color --timestamps --tail 5000 # the failing test may be minutes before the end
       - name: Stop stack
         if: always()
         run: docker compose -f docker-compose.prod-like.yml -f docker-compose.prod-like.test.yml down -v
