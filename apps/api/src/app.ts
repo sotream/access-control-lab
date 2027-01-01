@@ -4,6 +4,7 @@ import type { NestExpressApplication } from "@nestjs/platform-express";
 import helmet from "helmet";
 import { AppModule } from "./app.module.js";
 import type { AppConfig } from "./config.js";
+import { answerClientErrors } from "./http/client-error.js";
 import { ErrorFilter } from "./http/error-filter.js";
 import { JsonLogger } from "./http/logger.js";
 import type { Clock } from "./policy/policy.enforcer.js";
@@ -19,6 +20,7 @@ export async function createApp(cfg: AppConfig, opts: { logger?: JsonLogger; ext
     abortOnError: false, // a failing provider (e.g. an unsafe database role) rejects here instead of aborting the process; main() exits non-zero
   });
 
+  answerClientErrors(app.getHttpServer());
   app.use(requestContext(logger));
   // JSON API: nothing renders, so the CSP is "nothing may load or frame"
   app.use(
