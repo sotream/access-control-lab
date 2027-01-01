@@ -8,8 +8,8 @@ overrides:
   katex: 0.18.2
   # GHSA-q7qp-rjg7-q26m: @nestjs/platform-express pins multer 2.4.0 exactly, fix is 2.5.0. Remove once platform-express pins >= 2.5.0.
   multer: 2.5.0
-  # GHSA-g3hv-75wg-m249: eslint and @eslint/config-array pin minimatch 10.x, fix is 11.0.1. Remove once they allow >= 11.0.1.
-  minimatch: ^11.0.10
+  # GHSA-g3hv-75wg-m249, GHSA-p9q2-3w37-w9wr, GHSA-69rp-mmxg-f33g and others: eslint and @eslint/config-array pin minimatch 10.x, fix is 11.0.25. Remove once they allow >= 11.0.25.
+  minimatch: ^11.0.25
   # GHSA-ghv9-86vm-4v8m: transitive cross-spawn 7.0.6, fix is 7.1.0.
   cross-spawn: ^7.1.0
   # GHSA-hrxw-jjj6-2g2j: mermaid resolves an older dompurify, fix is 3.5.0.
