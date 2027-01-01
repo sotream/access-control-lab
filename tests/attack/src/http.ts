@@ -42,17 +42,21 @@ export interface ReqOpts {
   headers?: Record<string, string | string[]>;
   body?: string | Buffer;
   jar?: Jar;
+  /** total time for the whole exchange, body included; 30 s leaves fast-check time to shrink and report before the 180 s test timeout */
   timeoutMs?: number;
+  port?: number;
 }
 
 export function request(host: string, path: string, o: ReqOpts = {}): Promise<Resp> {
   const t0 = Date.now();
   return new Promise((resolve, reject) => {
+    const fail = (cause: Error) => reject(new Error(`${o.method ?? "GET"} ${path.slice(0, 200)} failed after ${Date.now() - t0} ms: ${cause.message}`, { cause }));
     const headers: Record<string, string | string[]> = { host, ...(o.headers ?? {}) };
     if (o.jar?.cookies.size) headers.cookie = o.jar.header();
     if (o.body !== undefined && headers["content-length"] === undefined && !Object.keys(headers).some((k) => k.toLowerCase() === "transfer-encoding")) headers["content-length"] = String(Buffer.byteLength(o.body));
-    const req = https.request({ host: "127.0.0.1", servername: host, port: 443, path, method: o.method ?? "GET", headers, lookup: (_n, _o, cb) => cb(null, "127.0.0.1", 4), timeout: o.timeoutMs ?? 60_000, agent: false /* one connection per request: a server may answer early and leave a body unread */ }, (res) => {
+    const req = https.request({ host: "127.0.0.1", servername: host, port: o.port ?? 443, path, method: o.method ?? "GET", headers, lookup: (_n, _o, cb) => cb(null, "127.0.0.1", 4), signal: AbortSignal.timeout(o.timeoutMs ?? 30_000), agent: false /* one connection per request: a server may answer early and leave a body unread */ }, (res) => {
       const chunks: Buffer[] = [];
+      res.on("error", fail); // a response cut off in the middle of its body: without this neither "end" nor an error ever arrives
       res.on("data", (c: Buffer) => chunks.push(c));
       res.on("end", () => {
         o.jar?.absorb(res.headers["set-cookie"]);
@@ -67,8 +71,7 @@ export function request(host: string, path: string, o: ReqOpts = {}): Promise<Re
         resolve({ status: res.statusCode ?? 0, headers: res.headers, body, text, json, location: (res.headers.location as string | undefined) ?? null, ms: Date.now() - t0 });
       });
     });
-    req.on("timeout", () => req.destroy(new Error("timeout")));
-    req.on("error", reject);
+    req.on("error", fail);
     req.end(o.body);
   });
 }
